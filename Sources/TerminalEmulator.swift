@@ -45,6 +45,8 @@ final class TerminalScreen {
 
     /// Bytes the terminal must send back to the program (cursor position reports, device attributes).
     var onResponse: (([UInt8]) -> Void)?
+    /// Text of each OSC sequence (ESC ] … BEL / ESC \\) the program printed.
+    var onOSC: ((String) -> Void)?
 
     private struct SavedCursor {
         var x = 0, y = 0
@@ -74,6 +76,9 @@ final class TerminalScreen {
     private var csiIntermediate: UInt8 = 0
     private var charsetTarget: UInt8 = 0
     private var stringEsc = false
+    private var stringIsOSC = false
+    private var oscScalars: [UInt32] = []
+    private static let oscLimit = 16_384
     private var utf8Left = 0
     private var utf8Acc: UInt32 = 0
 
@@ -160,15 +165,31 @@ final class TerminalScreen {
             state = .ground
         case .csi:
             csi(u)
-        case .string:                                    // OSC / DCS / APC / PM / SOS: ignored until ST or BEL
+        case .string:                                    // OSC / DCS / APC / PM / SOS: until ST or BEL
             if stringEsc {
                 stringEsc = false
                 state = .ground
-                if u != 0x5C { state = .escape; escape(u) }
+                if u == 0x5C { finishOSC() } else { stringIsOSC = false; state = .escape; escape(u) }
                 return
             }
-            if u == 0x1B { stringEsc = true } else if u == 0x07 { state = .ground }
+            if u == 0x1B {
+                stringEsc = true
+            } else if u == 0x07 {
+                state = .ground
+                finishOSC()
+            } else if stringIsOSC {                      // OSC text is passed on; the rest is ignored
+                if oscScalars.count < Self.oscLimit { oscScalars.append(u) } else { stringIsOSC = false }
+            }
         }
+    }
+
+    private func finishOSC() {
+        guard stringIsOSC else { return }
+        stringIsOSC = false
+        var text = String.UnicodeScalarView()
+        for u in oscScalars { if let scalar = Unicode.Scalar(u) { text.append(scalar) } }
+        oscScalars.removeAll(keepingCapacity: true)
+        onOSC?(String(text))
     }
 
     private func control(_ u: UInt32) {
@@ -191,6 +212,8 @@ final class TerminalScreen {
             param = nil; csiPrivate = 0; csiIntermediate = 0
         case 0x5D, 0x50, 0x58, 0x5E, 0x5F:               // ] P X ^ _  OSC DCS SOS PM APC
             state = .string; stringEsc = false
+            stringIsOSC = (u == 0x5D)
+            oscScalars.removeAll(keepingCapacity: true)
         case 0x28, 0x29, 0x2A, 0x2B:                     // ( ) * +  charset designation
             charsetTarget = UInt8(u); state = .charset
         case 0x23, 0x25, 0x20:                           // # % SP: one more byte follows

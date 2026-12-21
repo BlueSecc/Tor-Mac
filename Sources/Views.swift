@@ -111,7 +111,7 @@ struct MapPanel: View {
             .padding(.trailing, 22)
         }
         .overlay(alignment: .bottomLeading) {
-            if !model.hudHidden && !model.shellOpen {
+            if !model.hudHidden && !model.shellOpen && !CodeEditorStore.shared.isOpen {
                 ExitNodeHUD(model: model)
                     .padding(.leading, 22)
                     .padding(.bottom, 44)       // keep Apple's "Maps · Legal" attribution visible
@@ -119,7 +119,7 @@ struct MapPanel: View {
             }
         }
         .overlay(alignment: .bottomTrailing) {
-            if !model.hudHidden && !model.shellOpen {
+            if !model.hudHidden && !model.shellOpen && !CodeEditorStore.shared.isOpen {
                 ControlsCard(model: model, mapScope: mapScope)
                     .frame(width: 340)
                     .padding(.trailing, 22)
@@ -495,27 +495,38 @@ enum TorShellGeometry {
     }
 }
 
-/// Full-window layer that hosts the floating shell window and plays its CRT power-on / off.
+/// Full-window layer that hosts the floating windows (Tor shell ⌘T, BLUESECC Code `.code`)
+/// and plays their CRT power-on / off. The one used last is in front.
 struct TorShellLayer: View {
     @Bindable var model: TorMapModel
+    @Bindable var editor = CodeEditorStore.shared
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         GeometryReader { geo in
             let size = geo.size
             let frame = TorShellGeometry.resolve(model.shellFrame, in: size)
+            let editorFrame = CodeEditorGeometry.resolve(editor.frame, in: size)
             ZStack {
                 if model.shellOpen {
                     TorShellWindow(model: model, frame: frame, container: size)
                         .frame(width: frame.width, height: frame.height)
                         .position(x: frame.midX, y: frame.midY)
                         .transition(reduceMotion ? .opacity : .crtPower(frame: frame, in: size))
+                        .zIndex(editor.front == .shell ? 2 : 1)
+                }
+                if editor.isOpen {
+                    CodeEditorWindow(store: editor, frame: editorFrame, container: size)
+                        .frame(width: editorFrame.width, height: editorFrame.height)
+                        .position(x: editorFrame.midX, y: editorFrame.midY)
+                        .transition(reduceMotion ? .opacity : .crtPower(frame: editorFrame, in: size))
+                        .zIndex(editor.front == .editor ? 2 : 1)
                 }
             }
             .frame(width: size.width, height: size.height)
             .coordinateSpace(.named(TorShellGeometry.space))
         }
-        .allowsHitTesting(model.shellOpen)
+        .allowsHitTesting(model.shellOpen || editor.isOpen)
     }
 }
 
@@ -528,56 +539,18 @@ struct TorShellWindow: View {
     @LocalState private var resizeStart: CGRect?
 
     private static let radius: CGFloat = 10
-    private static let navyTop = Color(hex: 0x0B1733)
-    private static let navyBottom = Color(hex: 0x030A1C)
-    private static let barFill = Color(hex: 0x0D1A3A)
+    private static let barFill = FloatingChrome.barFill
 
     var body: some View {
         VStack(spacing: 0) {
             titleBar
-            TorTerminal(focusToken: model.shellFocusToken, inset: CGSize(width: 12, height: 8))
+            TorTerminal(focusToken: model.shellFocusToken &+ CodeEditorStore.shared.shellFocusBump,
+                        inset: CGSize(width: 12, height: 8))
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             footer
         }
-        .background { chrome }
-        .overlay { frameLines }
-        .overlay { GlitchBars(delay: 0.34) }
+        .floatingWindowChrome(radius: Self.radius, watermark: true)
         .contentShape(RoundedRectangle(cornerRadius: Self.radius, style: .continuous))
-    }
-
-    // MARK: chrome
-
-    private var chrome: some View {
-        let shape = RoundedRectangle(cornerRadius: Self.radius, style: .continuous)
-        return ZStack {
-            shape.fill(LinearGradient(colors: [Self.navyTop, Self.navyBottom], startPoint: .top, endPoint: .bottom))
-            Scanlines(spacing: 3, color: Theme.neon.opacity(0.028))
-                .clipShape(shape)
-            SkullShape()                                   // faint watermark behind the text
-                .fill(Theme.neon.opacity(0.045), style: FillStyle(eoFill: true))
-                .frame(width: 150, height: 162)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
-                .padding(.trailing, 26)
-                .padding(.bottom, 36)
-                .clipShape(shape)
-                .accessibilityHidden(true)
-        }
-        .shadow(color: .black.opacity(0.65), radius: 28, y: 14)
-        .shadow(color: Theme.neon.opacity(0.16), radius: 18)
-    }
-
-    private var frameLines: some View {
-        let shape = RoundedRectangle(cornerRadius: Self.radius, style: .continuous)
-        return ZStack {
-            shape.strokeBorder(LinearGradient(colors: [Theme.neon.opacity(0.55), Theme.deepBlue.opacity(0.45)],
-                                              startPoint: .top, endPoint: .bottom),
-                               lineWidth: 1)
-            CornerBrackets(radius: Self.radius, arm: 22)
-                .stroke(Theme.neon, style: StrokeStyle(lineWidth: 1.6, lineCap: .round))
-                .neonGlow(radius: 5)
-        }
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
     }
 
     // MARK: title bar (drag to move · double-click to maximize)
@@ -672,8 +645,11 @@ struct TorShellWindow: View {
     private var moveGesture: some Gesture {
         DragGesture(minimumDistance: 2, coordinateSpace: .named(TorShellGeometry.space))
             .onChanged { v in
+                if moveStart == nil {
+                    moveStart = frame
+                    CodeEditorStore.shared.bringToFront(.shell)
+                }
                 let start = moveStart ?? frame
-                if moveStart == nil { moveStart = frame }
                 model.shellFrame = TorShellGeometry.clamp(
                     start.offsetBy(dx: v.translation.width, dy: v.translation.height), in: container)
             }

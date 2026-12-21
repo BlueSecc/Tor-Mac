@@ -513,6 +513,28 @@ enum TorShellFiles {
 
         nopc() { ( unset DYLD_INSERT_LIBRARIES DYLD_FORCE_FLAT_NAMESPACE; "$@" ) }
 
+        # .code FILE…  open files in BLUESECC Code, the app's VS Code style editor
+        .code() {
+          if (( $# == 0 )); then
+            printf '\e]1337;BlueseccCode=%s;\a' "$BLUESECC_CODE_TOKEN"
+            print -P "usage: %F{81}.code%f FILE…   open files in BLUESECC Code (a new file is created on save)"
+            return 0
+          fi
+          local f abs ret=0
+          for f in "$@"; do
+            abs=${f:a}
+            if [[ -d "$abs" ]]; then
+              print -u2 ".code: $f is a folder: open a file inside it"; ret=1; continue
+            fi
+            if [[ -e "$abs" && ! -r "$abs" ]]; then
+              print -u2 ".code: cannot read $f"; ret=1; continue
+            fi
+            printf '\e]1337;BlueseccCode=%s;%s\a' "$BLUESECC_CODE_TOKEN" "$(print -rn -- "$abs" | /usr/bin/base64)"
+          done
+          return $ret
+        }
+        (( $+functions[compdef] )) && compdef _files .code
+
         torhelp() {
           print -P "%F{81}%BBLUESECC Tor shell%b%f"
           print -P "  Everything you run here is sandboxed: the only network it can reach is Tor"
@@ -528,6 +550,7 @@ enum TorShellFiles {
           print
           print -P "  %F{81}torip%f   show the exit IP      %F{81}newnym%f  ask Tor for a new identity"
           print -P "  %F{81}pc%f CMD  force proxychains      %F{81}nopc%f CMD run without proxychains (still no direct network)"
+          print -P "  %F{81}.code%f FILE  edit a file in BLUESECC Code (VS Code editor: HTML tags close themselves, Emmet)"
         }
 
         # [tor] prompt tag
@@ -536,7 +559,7 @@ enum TorShellFiles {
         autoload -Uz add-zsh-hook && add-zsh-hook precmd __bluesecc_prompt
 
         print -P "%F{81}%B▌ BLUESECC TOR SHELL%b%f  %F{250}all traffic + DNS → Tor (\#(socks)) · direct connections blocked%f"
-        print -P "%F{81}▌%f %F{245}torip%f exit IP · %F{245}newnym%f new identity · %F{245}torhelp%f notes"
+        print -P "%F{81}▌%f %F{245}torip%f exit IP · %F{245}newnym%f new identity · %F{245}.code%f FILE editor · %F{245}torhelp%f notes"
         print
 
         """#
@@ -561,6 +584,29 @@ final class TorShellSession {
 
     private init() {
         screen.onResponse = { [weak self] bytes in self?.pty?.write(bytes) }
+        screen.onOSC = { [weak self] text in self?.handleOSC(text) }
+    }
+
+    /// Random per app launch. `.code` sends it along, so text that some program prints
+    /// (a web page, a log file) cannot open files in the editor.
+    private let codeToken = UUID().uuidString
+
+    /// `.code file` in the shell prints ESC ] 1337 ; BlueseccCode=<token>;<base64 path> BEL.
+    private func handleOSC(_ text: String) {
+        let prefix = "1337;BlueseccCode="
+        guard text.hasPrefix(prefix) else { return }
+        let rest = text.dropFirst(prefix.count)
+        guard let semi = rest.firstIndex(of: ";"), rest[..<semi].utf8.elementsEqual(codeToken.utf8) else { return }
+        let payload = String(rest[rest.index(after: semi)...])
+        var path: String?
+        if !payload.isEmpty {
+            guard let data = Data(base64Encoded: payload), let p = String(data: data, encoding: .utf8),
+                  p.hasPrefix("/") else { return }
+            path = p
+        }
+        DispatchQueue.main.async {
+            MainActor.assumeIsolated { CodeEditorStore.shared.open(path: path) }
+        }
     }
 
     /// First time the console is shown. After the shell exits, Return starts a new one.
@@ -599,6 +645,7 @@ final class TorShellSession {
         env["ZDOTDIR"] = layout.zdotdir.path
         env["BLUESECC_TOR_HOME"] = layout.home.path
         env["BLUESECC_TOR_COOKIE"] = TorControl.cookiePath
+        env["BLUESECC_CODE_TOKEN"] = codeToken
         if env["HOME"] == nil { env["HOME"] = NSHomeDirectory() }
         if env["USER"] == nil { env["USER"] = NSUserName() }
         if env["LOGNAME"] == nil { env["LOGNAME"] = NSUserName() }

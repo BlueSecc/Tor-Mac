@@ -11,6 +11,17 @@ swiftc -O -swift-version 5 -parse-as-library \
   -target "$(uname -m)-apple-macos14.0" \
   -o "$APP/Contents/MacOS/BluesecTorMap" Sources/*.swift
 
+echo "[*] code editor (Monaco + Emmet)…"
+scripts/fetch-editor.sh
+EDITOR_DIR="$APP/Contents/Resources/editor"
+mkdir -p "$EDITOR_DIR/licenses"
+cp Resources/editor/index.html Resources/editor/bluesecc-editor.js Resources/editor/bluesecc-editor.css "$EDITOR_DIR/"
+cp -R vendor/monaco/vs "$EDITOR_DIR/vs"
+cp vendor/emmet/emmet-monaco.min.js "$EDITOR_DIR/"
+cp vendor/monaco/LICENSE "$EDITOR_DIR/licenses/monaco-editor-LICENSE.txt"
+cp vendor/monaco/ThirdPartyNotices.txt "$EDITOR_DIR/licenses/monaco-editor-ThirdPartyNotices.txt"
+cp vendor/emmet/LICENSE "$EDITOR_DIR/licenses/emmet-monaco-es-LICENSE.txt"
+
 echo "[*] icon…"
 ICONSET=build/AppIcon.iconset
 rm -rf "$ICONSET"; mkdir -p "$ICONSET"
@@ -31,8 +42,8 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>CFBundleExecutable</key><string>BluesecTorMap</string>
   <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>CFBundlePackageType</key><string>APPL</string>
-  <key>CFBundleShortVersionString</key><string>1.0</string>
-  <key>CFBundleVersion</key><string>1</string>
+  <key>CFBundleShortVersionString</key><string>1.1</string>
+  <key>CFBundleVersion</key><string>2</string>
   <key>LSMinimumSystemVersion</key><string>14.0</string>
   <key>LSApplicationCategoryType</key><string>public.app-category.utilities</string>
   <key>NSHighResolutionCapable</key><true/>

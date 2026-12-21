@@ -237,6 +237,8 @@ struct CornerBrackets: Shape {
 
 /// Bottom-right resize grip.
 struct ResizeGrip: View {
+    var label = "Resize the Tor shell window"
+
     var body: some View {
         Canvas { ctx, size in
             for i in 0..<3 {
@@ -250,7 +252,7 @@ struct ResizeGrip: View {
         .frame(width: 20, height: 20)
         .contentShape(Rectangle())
         .help("Drag to resize")
-        .accessibilityLabel("Resize the Tor shell window")
+        .accessibilityLabel(label)
     }
 }
 

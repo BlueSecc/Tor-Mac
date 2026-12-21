@@ -84,6 +84,7 @@ final class TerminalNSView: NSView, TerminalDisplay {
     override func becomeFirstResponder() -> Bool {
         focused = true
         needsDisplay = true
+        DispatchQueue.main.async { CodeEditorStore.shared.bringToFront(.shell) }    // clicked: shell in front
         return true
     }
 

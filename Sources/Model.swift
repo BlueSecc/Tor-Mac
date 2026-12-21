@@ -77,6 +77,7 @@ final class TorMapModel {
         // closing is quicker than opening
         withAnimation(.linear(duration: shellOpen ? 0.3 : 0.52)) { shellOpen.toggle() }
         if shellOpen {
+            CodeEditorStore.shared.front = .shell
             shellFocusToken += 1
             log("Tor shell opened — all commands are routed through Tor")
         }

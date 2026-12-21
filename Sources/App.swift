@@ -21,6 +21,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         appOrWindowActivated()
     }
 
+    /// Unsaved files in BLUESECC Code: Save All / Don't Save / Cancel.
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        CodeEditorStore.shared.shouldTerminate()
+    }
+
     func applicationWillTerminate(_ notification: Notification) {
         TorShellSession.shared.terminate()      // hang up the Tor shell and its jobs
     }
@@ -77,6 +82,8 @@ struct BluesecTorMapApp: App {
                 .keyboardShortcut("b", modifiers: .command)
                 Button(model.shellOpen ? "Hide Tor Shell" : "Open Tor Shell") { model.toggleShell() }
                     .keyboardShortcut("t", modifiers: .command)
+                Button("Show Code Editor") { CodeEditorStore.shared.show() }
+                    .disabled(CodeEditorStore.shared.tabs.isEmpty)
             }
         }
     }

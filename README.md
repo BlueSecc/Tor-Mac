@@ -4,12 +4,12 @@
 
 # Tor Mac — BLUESECC Tor Map
 
-Aplikasi macOS (SwiftUI + MapKit) untuk **melacak exit node Tor secara real-time di peta** dan **menjalankan terminal yang semua command-nya otomatis lewat jaringan Tor**, dari `curl`, `git`, dan `ssh` sampai tool recon seperti `subfinder`, `httpx`, dan `nuclei`.
+Aplikasi macOS (SwiftUI + MapKit) untuk **melacak exit node Tor secara real-time di peta** dan **menjalankan terminal yang semua command-nya otomatis lewat jaringan Tor**, dari `curl`, `git`, dan `ssh` sampai tool recon seperti `subfinder`, `httpx`, dan `nuclei`. Ketik `.code nama_file` di terminal itu untuk membuka **editor kode ala VS Code** dengan tema yang sama.
 
 > [!WARNING]
 > Gunakan hanya untuk privasi dan pengujian keamanan yang **sah dan berizin**. Tor menyembunyikan IP, bukan memberi izin: scan hanya target yang memang masuk scope kamu.
 
-**Unduh:** [Releases → `BLUESECC-Tor-Map-macOS.zip`](https://github.com/BlueSecc/Tor-Mac/releases/latest) · **Butuh:** macOS 14+ (Apple Silicon; Mac Intel: [build dari source](#build-dari-source)), Homebrew, Tor, proxychains-ng
+**Unduh:** [Releases → `TorBlue.dmg`](https://github.com/BlueSecc/Tor-Mac/releases/latest) · **Butuh:** macOS 14+ (Apple Silicon; Mac Intel: [build dari source](#build-dari-source)), Homebrew, Tor, proxychains-ng
 
 ## Daftar isi
 
@@ -19,10 +19,12 @@ Aplikasi macOS (SwiftUI + MapKit) untuk **melacak exit node Tor secara real-time
 - [Siapa melihat apa?](#siapa-melihat-apa)
 - [Screenshot & fungsi aplikasi](#screenshot--fungsi-aplikasi)
 - [Tor Shell: terminal yang otomatis lewat Tor](#tor-shell-terminal-yang-otomatis-lewat-tor)
+- [BLUESECC Code: editor ala VS Code](#bluesecc-code-editor-ala-vs-code)
 - [Instalasi](#instalasi)
 - [Build dari source](#build-dari-source)
 - [Struktur proyek](#struktur-proyek)
 - [Batasan & keamanan](#batasan--keamanan)
+- [Pihak ketiga](#pihak-ketiga)
 
 ## Apa itu jaringan Tor?
 
@@ -116,6 +118,17 @@ IP dari `torip` berbeda dengan EXIT di bar judul karena auto-rotate sudah mengga
 
 Jendela ini muncul dengan animasi **CRT power-on** (garis menyala melebar, lalu jendela terbuka) dan menutup dengan animasi kebalikannya.
 
+### BLUESECC Code (`.code`)
+
+<img src="docs/images/code-editor.jpg" alt="Jendela BLUESECC Code bertema navy: bar judul dengan logo BLUESECC dan path ~/projects/bluesecc-site/index.html, tab index.html, style.css, dan scan.py, editor HTML dengan tag section dan ul yang tertutup otomatis dan daftar saran tag label, legend, li, link, lalu status bar Ln 18, Col 11, HTML; ditandai angka 1 sampai 4" width="100%">
+
+| No | Bagian | Fungsi |
+|---|---|---|
+| 1 | **Bar judul** | Logo BLUESECC dan path file yang aktif. Tombol simpan (⌘S), perbesar / kembalikan ukuran, dan ✕ untuk menyembunyikan editor (tab tetap terbuka). Geser bar ini untuk memindahkan jendela; klik dua kali untuk memperbesar. |
+| 2 | **Tab** | Satu tab per file, seperti VS Code. Titik = ada perubahan yang belum disimpan; × muncul saat kursor di atas tab. |
+| 3 | **Editor** | Monaco, mesin editor VS Code, dengan tema navy BLUESECC. Di contoh ini `</section>` dan `</ul>` tertutup otomatis, dan saran tag HTML muncul saat mengetik `<l`. |
+| 4 | **Status bar** | Baris dan kolom, indentasi, encoding, akhir baris, bahasa, pintasan, dan pegangan untuk mengubah ukuran jendela. |
+
 ### Mode satelit
 
 <img src="docs/images/satellite.jpg" alt="Mode satelit: bola dunia di malam hari dengan lampu kota, dan jejak garis putus-putus antar exit node di Eropa dan Amerika Utara" width="100%">
@@ -138,8 +151,26 @@ Semua yang kamu ketik di Tor Shell keluar lewat Tor, tanpa perlu menambahkan `pr
 | `torhelp` | catatan cara kerja dan batasan |
 | `pc <cmd>` | paksa satu command lewat proxychains |
 | `nopc <cmd>` | jalankan tanpa proxychains (tetap tanpa jaringan langsung) |
+| `.code FILE` | buka file di [BLUESECC Code](#bluesecc-code-editor-ala-vs-code) |
 
 Pintasan terminal: ⌘C / ⌘V, ⌘K bersihkan layar, ⌘← / ⌘→ awal / akhir baris, ⌘⌫ hapus baris, ⌥ sebagai Meta, PageUp / PageDown untuk scrollback.
+
+## BLUESECC Code: editor ala VS Code
+
+Ketik `.code` diikuti nama file di Tor Shell, dan file itu terbuka di jendela editor yang temanya sama dengan terminal. Tanpa activity bar dan extension: hanya tab, editor, dan status bar.
+
+```bash
+.code index.html            # buka file (atau buat baru kalau belum ada)
+.code app.py style.css      # beberapa file sekaligus, masing-masing jadi tab
+.code                       # munculkan lagi editor yang disembunyikan
+```
+
+- **HTML seperti di VS Code:** saran tag saat mengetik, tag penutup otomatis (`<div>` jadi `<div>|</div>` dengan kursor di tengah), `</` melengkapi tag yang masih terbuka, dan singkatan Emmet seperti `ul>li*3` atau `!` (pilih dari daftar saran).
+- **Python:** saran keyword, builtin, dan snippet (`def`, `class`, `for`, `try`, `ifmain`, dan lainnya).
+- **Bahasa lain** (CSS, JavaScript, TypeScript, JSON, Markdown, shell, Go, PHP, dan lainnya) mendapat syntax highlighting dan saran bawaan Monaco.
+- **Simpan:** ⌘S menyimpan tab aktif, ⌘W menutup tab. Menutup tab yang belum disimpan atau keluar dari aplikasi selalu ditanya dulu: Save, Don't Save, atau Cancel.
+- **Offline:** mesin editor ikut di dalam aplikasi, dan halaman editor diblokir dari jaringan (CSP dan pemblokir konten WebKit), jadi tidak ada yang keluar dari Mac kamu.
+- **Batas file:** teks UTF-8 sampai 5 MB. File yang belum ada dibuka sebagai tab baru dan baru dibuat saat disimpan.
 
 ## Instalasi
 
@@ -160,13 +191,13 @@ Pintasan terminal: ⌘C / ⌘V, ⌘K bersihkan layar, ⌘← / ⌘→ awal / akh
    ```bash
    brew services start tor
    ```
-4. Unduh `BLUESECC-Tor-Map-macOS.zip` (Apple Silicon) dari [Releases](https://github.com/BlueSecc/Tor-Mac/releases/latest), ekstrak, lalu pindahkan **BLUESECC Tor Map.app** ke folder Applications.
-5. Aplikasi ini ditandatangani ad-hoc dan belum di-notarize Apple. Saat pertama kali dibuka: klik kanan → **Open**, atau jalankan:
+4. Unduh `TorBlue.dmg` (Apple Silicon) dari [Releases](https://github.com/BlueSecc/Tor-Mac/releases/latest), buka, lalu seret **BLUESECC Tor Map** ke folder **Applications**.
+5. Aplikasi ini ditandatangani ad-hoc dan belum di-notarize Apple, jadi macOS menolaknya saat pertama kali dibuka. Buka **System Settings → Privacy & Security**, lalu klik **Open Anyway** (di macOS 14 cukup klik kanan → **Open**). Atau jalankan:
    ```bash
    xattr -dr com.apple.quarantine "/Applications/BLUESECC Tor Map.app"
    ```
 
-Pintasan aplikasi: **⌘R** rotate identity · **⌘T** Tor Shell · **⌘B** sembunyikan HUD · **⌃⌘F** keluar / masuk full-screen.
+Pintasan aplikasi: **⌘R** rotate identity · **⌘T** Tor Shell · **⌘B** sembunyikan HUD · **⌃⌘F** keluar / masuk full-screen · di editor: **⌘S** simpan, **⌘W** tutup tab.
 
 ## Build dari source
 
@@ -177,7 +208,10 @@ xcode-select --install        # kalau belum terpasang
 git clone https://github.com/BlueSecc/Tor-Mac.git
 cd Tor-Mac
 ./build.sh                    # hasil: build/BLUESECC Tor Map.app
+./scripts/make-dmg.sh         # opsional: build/TorBlue.dmg
 ```
+
+Build pertama mengunduh Monaco Editor 0.58.0 dan emmet-monaco-es 5.7.0 dari registry npm ke folder `vendor/`, lalu mencocokkan hash sha512-nya. Jadi build pertama butuh internet; build berikutnya tidak.
 
 ## Struktur proyek
 
@@ -188,10 +222,14 @@ cd Tor-Mac
 | `Sources/Services.swift` | Tor control port (NEWNYM, DNSPort), cek IP, geolokasi exit lewat Tor |
 | `Sources/Views.swift` | peta MapKit, HUD, jendela Tor Shell |
 | `Sources/Intro.swift`, `Sources/Glitch.swift` | intro tengkorak, efek glitch, animasi CRT |
-| `Sources/TorShell.swift` | PTY, sandbox, proxychains, shim `PATH`, konfigurasi zsh |
+| `Sources/TorShell.swift` | PTY, sandbox, proxychains, shim `PATH`, konfigurasi zsh, perintah `.code` |
+| `Sources/CodeEditor.swift` | jendela BLUESECC Code: tab, simpan, jembatan Swift ↔ Monaco, blokir jaringan |
+| `Resources/editor/` | halaman editor: tema navy, tag penutup otomatis, saran Python, Emmet |
 | `Sources/TerminalEmulator.swift`, `Sources/TerminalView.swift` | emulator terminal xterm-256color buatan sendiri |
 | `Sources/Theme.swift` | warna dan gaya navy-cyber |
 | `build.sh`, `scripts/make_icon.swift` | build tanpa Xcode dan ikon aplikasi |
+| `scripts/fetch-editor.sh` | unduh Monaco dan Emmet versi tetap, cek hash sha512 |
+| `scripts/make-dmg.sh` | bungkus aplikasi jadi `TorBlue.dmg` |
 
 ## Batasan & keamanan
 
@@ -201,3 +239,7 @@ cd Tor-Mac
 - **Rotasi:** Tor membatasi `NEWNYM` sekitar sekali per 10 detik.
 - **Anonimitas tergantung kebiasaanmu:** jangan login ke akun pribadi lewat Tor, selalu pakai HTTPS, dan pastikan `torip` menunjukkan `IsTor: true`.
 - **Legal & etika:** gunakan untuk privasi dan pengujian keamanan yang **berizin**.
+
+## Pihak ketiga
+
+BLUESECC Code memakai [Monaco Editor](https://github.com/microsoft/monaco-editor) (MIT, © Microsoft) dan [emmet-monaco-es](https://github.com/troy351/emmet-monaco-es) (MIT). Keduanya ikut di dalam aplikasi; teks lisensinya ada di `BLUESECC Tor Map.app/Contents/Resources/editor/licenses/`.

@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- Local only: everything comes from the app bundle (bluesecc-code://), nothing from the network. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' bluesecc-code:; script-src 'self' bluesecc-code: blob:; worker-src 'self' bluesecc-code: blob:; style-src 'self' bluesecc-code: 'unsafe-inline'; font-src 'self' bluesecc-code: data:; img-src 'self' bluesecc-code: data:; connect-src 'self' bluesecc-code:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>BLUESECC Code</title>
+<link rel="stylesheet" data-name="vs/editor/editor.main" href="vs/editor/editor.main.css">
+<link rel="stylesheet" href="bluesecc-editor.css">
+</head>
+<body>
+<div id="editor" aria-label="Code editor"></div>
+<script src="vs/loader.js"></script>
+<script src="emmet-monaco.min.js"></script>
+<script src="bluesecc-editor.js"></script>
+</body>
+</html>

@@ -1,0 +1,28 @@
+/* BLUESECC Code: the page itself is transparent, so the window's navy chrome shows through like in the Tor shell */
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: transparent;
+  -webkit-font-smoothing: antialiased;
+}
+
+#editor {
+  position: absolute;
+  inset: 0;
+}
+
+/* suggestion list, hovers and find bar: navy cards with a thin cyan edge */
+.monaco-editor .suggest-widget,
+.monaco-editor .monaco-hover,
+.monaco-editor .find-widget,
+.monaco-editor .parameter-hints-widget {
+  border-radius: 6px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(56, 189, 248, 0.28) !important;
+}
+
+.monaco-editor .suggest-widget .monaco-list .monaco-list-row.focused {
+  box-shadow: inset 2px 0 0 #38bdf8;
+}

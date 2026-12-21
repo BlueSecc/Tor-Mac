@@ -1,3 +1,4 @@
 build/
 *.check
 .DS_Store
+vendor/
