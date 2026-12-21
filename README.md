@@ -9,7 +9,7 @@ Aplikasi macOS (SwiftUI + MapKit) untuk **melacak exit node Tor secara real-time
 > [!WARNING]
 > Gunakan hanya untuk privasi dan pengujian keamanan yang **sah dan berizin**. Tor menyembunyikan IP, bukan memberi izin: scan hanya target yang memang masuk scope kamu.
 
-**Unduh:** [Releases → `BLUESECC-Tor-Map-macOS.zip`](../../releases/latest) · **Butuh:** macOS 14+, Homebrew, Tor, proxychains-ng
+**Unduh:** [Releases → `BLUESECC-Tor-Map-macOS.zip`](https://github.com/BlueSecc/Tor-Mac/releases/latest) · **Butuh:** macOS 14+, Homebrew, Tor, proxychains-ng
 
 ## Daftar isi
 
@@ -158,7 +158,7 @@ Pintasan terminal: ⌘C / ⌘V, ⌘K bersihkan layar, ⌘← / ⌘→ awal / akh
    ```bash
    brew services start tor
    ```
-4. Unduh `BLUESECC-Tor-Map-macOS.zip` dari [Releases](../../releases/latest), ekstrak, lalu pindahkan **BLUESECC Tor Map.app** ke folder Applications.
+4. Unduh `BLUESECC-Tor-Map-macOS.zip` dari [Releases](https://github.com/BlueSecc/Tor-Mac/releases/latest), ekstrak, lalu pindahkan **BLUESECC Tor Map.app** ke folder Applications.
 5. Aplikasi ini ditandatangani ad-hoc dan belum di-notarize Apple. Saat pertama kali dibuka: klik kanan → **Open**, atau jalankan:
    ```bash
    xattr -dr com.apple.quarantine "/Applications/BLUESECC Tor Map.app"
