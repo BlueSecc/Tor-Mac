@@ -9,7 +9,7 @@ Aplikasi macOS (SwiftUI + MapKit) untuk **melacak exit node Tor secara real-time
 > [!WARNING]
 > Gunakan hanya untuk privasi dan pengujian keamanan yang **sah dan berizin**. Tor menyembunyikan IP, bukan memberi izin: scan hanya target yang memang masuk scope kamu.
 
-**Unduh:** [Releases → `BLUESECC-Tor-Map-macOS.zip`](https://github.com/BlueSecc/Tor-Mac/releases/latest) · **Butuh:** macOS 14+, Homebrew, Tor, proxychains-ng
+**Unduh:** [Releases → `BLUESECC-Tor-Map-macOS.zip`](https://github.com/BlueSecc/Tor-Mac/releases/latest) · **Butuh:** macOS 14+ (Apple Silicon; Mac Intel: [build dari source](#build-dari-source)), Homebrew, Tor, proxychains-ng
 
 ## Daftar isi
 
@@ -98,7 +98,7 @@ Saat dibuka, aplikasi langsung masuk **full-screen** dan menampilkan tengkorak A
 | 4 | **Peta & marker exit** | Lokasi exit node saat ini (titik berdenyut) dan jejak exit sebelumnya (garis putus-putus). Kamera mengikuti exit. |
 | 5 | **Current exit node** | IP exit (bisa di-copy), negara dan kota, koordinat GPS, ASN, ISP, kapan terakhir dicek, dan hitung mundur rotasi berikutnya. |
 | 6 | **Trail** | Daftar exit node sebelumnya beserta jam dan negaranya. |
-| 7 | **Controls** | **Rotate Identity** (⌘R) minta sirkuit baru, **Start Tor Service** (muncul kalau Tor mati), **Tor Shell** (⌘T), slider **Interval** 10–120 detik, toggle **Auto-rotate**, **Follow exit**, **Satellite**, dan **Real IP** (menampilkan lokasi aslimu sebagai pembanding; IP asli disamarkan sampai kamu klik ikon mata). |
+| 7 | **Controls** | **Rotate Identity** (⌘R) minta sirkuit baru, **Start Tor Service** (muncul kalau Tor mati), **Tor Shell** (⌘T), slider **Interval** 10–120 detik, toggle **Auto-rotate**, **Follow exit**, **Satellite**, dan **Real IP** (menampilkan lokasi aslimu sebagai pembanding; cek ini sengaja **tidak** lewat Tor, dan IP asli disamarkan sampai kamu klik ikon mata). Default-nya mati. |
 | 8 | **View** | Zoom atau ketinggian kamera (ALT), dari dekat sampai tampilan globe. |
 
 ### Tor Shell (⌘T)
@@ -111,6 +111,8 @@ Saat dibuka, aplikasi langsung masuk **full-screen** dan menampilkan tengkorak A
 | 2 | **Exit & tombol** | Exit IP saat ini, ⟳ identitas baru, ⤢ perbesar / kembalikan ukuran, ✕ tutup (⌘T). |
 | 3 | **Terminal** | zsh asli dengan konfigurasi kamu sendiri. Di contoh ini: `torip` → `IsTor: true`, lalu `subfinder` dan `httpx` berjalan lewat Tor. `[127.0.0.1]` pada `httpx -ip` menunjukkan koneksinya masuk ke proxy Tor lokal, bukan langsung ke server. |
 | 4 | **Footer** | Ringkasan rute (SOCKS5 `127.0.0.1:9050`, DNS `127.0.0.1:9053`, sandbox) dan pegangan untuk mengubah ukuran jendela. |
+
+IP dari `torip` berbeda dengan EXIT di bar judul karena auto-rotate sudah mengganti identitas beberapa kali sejak `torip` dijalankan.
 
 Jendela ini muncul dengan animasi **CRT power-on** (garis menyala melebar, lalu jendela terbuka) dan menutup dengan animasi kebalikannya.
 
@@ -126,7 +128,7 @@ Semua yang kamu ketik di Tor Shell keluar lewat Tor, tanpa perlu menambahkan `pr
 
 - **Sandbox macOS (fail-closed):** shell berjalan di dalam `sandbox-exec` yang hanya mengizinkan koneksi ke Tor di `127.0.0.1` (9050 SOCKS, 9051 control, 9053 DNS). Program yang tidak lewat Tor akan **gagal, bukan bocor**: IP asli dan DNS kamu tidak keluar.
 - **proxychains-ng otomatis:** di-inject ke setiap program, ditambah folder *shim* di awal `PATH` supaya tetap berlaku lewat `xargs`, `env`, dan script (`#!/usr/bin/env python3`).
-- **curl, git, ssh:** otomatis memakai `socks5h://127.0.0.1:9050`, jadi DNS juga di-resolve oleh Tor.
+- **curl, git, ssh, scp, sftp:** otomatis diarahkan ke proxy SOCKS Tor `127.0.0.1:9050`, dan nama domainnya di-resolve oleh Tor.
 - **DNS lewat Tor:** tool yang punya resolver sendiri (`httpx`, `nuclei`, `katana`, `naabu`, `dnsx`) otomatis diarahkan ke Tor DNSPort `127.0.0.1:9053`.
 
 | Perintah | Fungsi |
@@ -137,7 +139,7 @@ Semua yang kamu ketik di Tor Shell keluar lewat Tor, tanpa perlu menambahkan `pr
 | `pc <cmd>` | paksa satu command lewat proxychains |
 | `nopc <cmd>` | jalankan tanpa proxychains (tetap tanpa jaringan langsung) |
 
-Pintasan terminal: ⌘C / ⌘V, ⌘K bersihkan layar, ⌘← / ⌘→ awal / akhir baris, ⌥ sebagai Meta, PageUp / PageDown untuk scrollback.
+Pintasan terminal: ⌘C / ⌘V, ⌘K bersihkan layar, ⌘← / ⌘→ awal / akhir baris, ⌘⌫ hapus baris, ⌥ sebagai Meta, PageUp / PageDown untuk scrollback.
 
 ## Instalasi
 
@@ -158,7 +160,7 @@ Pintasan terminal: ⌘C / ⌘V, ⌘K bersihkan layar, ⌘← / ⌘→ awal / akh
    ```bash
    brew services start tor
    ```
-4. Unduh `BLUESECC-Tor-Map-macOS.zip` dari [Releases](https://github.com/BlueSecc/Tor-Mac/releases/latest), ekstrak, lalu pindahkan **BLUESECC Tor Map.app** ke folder Applications.
+4. Unduh `BLUESECC-Tor-Map-macOS.zip` (Apple Silicon) dari [Releases](https://github.com/BlueSecc/Tor-Mac/releases/latest), ekstrak, lalu pindahkan **BLUESECC Tor Map.app** ke folder Applications.
 5. Aplikasi ini ditandatangani ad-hoc dan belum di-notarize Apple. Saat pertama kali dibuka: klik kanan → **Open**, atau jalankan:
    ```bash
    xattr -dr com.apple.quarantine "/Applications/BLUESECC Tor Map.app"
@@ -194,7 +196,7 @@ cd Tor-Mac
 ## Batasan & keamanan
 
 - **Hanya TCP.** `ping`, `traceroute`, `nmap -sS` / `-sU`, dan `masscan` tidak bisa lewat Tor. Pakai `nmap -sT -Pn -n <ip>`.
-- **Tool sistem** di `/usr/bin` selain curl, git, ssh, dan nc diblokir, karena proteksi SIP macOS mencegah injeksi proxychains. `sudo` juga keluar dari rute Tor.
+- **Tool sistem macOS** di `/usr/bin` selain curl, git, ssh, scp, dan sftp diblokir (bukan diarahkan), karena proteksi SIP mencegah injeksi proxychains. `sudo` juga keluar dari rute Tor.
 - **Kecepatan:** semua lalu lintas lewat 3 relay, jadi lebih lambat. Batasi sumber atau target (misalnya `subfinder -s crtsh,hackertarget`).
 - **Rotasi:** Tor membatasi `NEWNYM` sekitar sekali per 10 detik.
 - **Anonimitas tergantung kebiasaanmu:** jangan login ke akun pribadi lewat Tor, selalu pakai HTTPS, dan pastikan `torip` menunjukkan `IsTor: true`.
