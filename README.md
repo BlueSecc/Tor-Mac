@@ -45,22 +45,22 @@ Ada juga **onion service** (alamat `.onion`): situs yang hanya bisa diakses lewa
 ## Alur internet normal
 
 <p align="center">
-  <img src="docs/images/flow-normal.png" alt="Diagram alur internet normal: Laptop, lalu Router Wi-Fi, ISP dan DNS ISP, backbone internet, sampai Website example.com. Paket membawa IP asli 203.0.113.7 di sepanjang jalur; router dan ISP melihat domain tujuan, ISP dan website melihat IP asli." width="100%">
+  <img src="docs/images/flow-normal.png" alt="Diagram alur internet normal di latar putih: Laptop dengan IP asli 203.0.113.7, lalu Router Wi-Fi, ISP + DNS, router di internet, sampai Website example.com, semuanya dihubungkan panah merah. Router Wi-Fi melihat tujuan; ISP dan router internet melihat IP kamu dan tujuan; website melihat IP kamu." width="100%">
 </p>
 
 1. **Laptop** mengirim permintaan ke `example.com` dengan IP publik asli kamu (contoh: `203.0.113.7`).
 2. **Router Wi-Fi** meneruskan paket; pemilik jaringan bisa melihat domain yang dibuka (lewat DNS dan SNI).
 3. **ISP** memberi IP publik, menjawab DNS, dan bisa mencatat situs yang dibuka, waktu, dan jumlah data.
-4. **Backbone internet** meneruskan paket yang header-nya selalu berisi IP asal dan IP tujuan.
+4. **Router-router di internet** meneruskan paket yang header-nya selalu berisi IP asal dan IP tujuan.
 5. **Website** menerima koneksi langsung dari IP asli kamu, sehingga bisa memperkirakan kota dan ISP-mu.
 
 ## Alur internet lewat Tor
 
 <p align="center">
-  <img src="docs/images/flow-tor.png" alt="Diagram alur internet lewat Tor: Laptop dengan Tor client, Router Wi-Fi, ISP, Guard relay, Middle relay, Exit relay, lalu Website. Data dibungkus 3 lapis enkripsi G, M, E; Guard membuka G, Middle membuka M, Exit membuka E. Website hanya melihat IP exit." width="100%">
+  <img src="docs/images/flow-tor.png" alt="Diagram alur lewat Tor di latar putih: Laptop dengan Tor client membungkus data 3 lapis, lalu Router Wi-Fi, ISP, dan awan Jaringan Tor berisi relay Guard, Middle, dan Exit yang masing-masing mengupas 1 lapis (3, 2, lalu 1 lapis), kemudian panah hitam HTTPS ke Website. Router tidak melihat tujuan; ISP dan Guard melihat IP kamu tapi tidak tujuan; Middle tidak melihat keduanya; Exit melihat tujuan tapi tidak IP kamu; website hanya melihat IP exit." width="100%">
 </p>
 
-1. **Laptop + Tor client** memilih sirkuit Guard → Middle → Exit dan membungkus data dengan 3 lapis (**G**, **M**, **E**).
+1. **Laptop + Tor client** memilih sirkuit Guard → Middle → Exit dan membungkus data dengan 3 lapis (**G**, **M**, **E**; di diagram: lingkaran biru, ungu, dan hijau).
 2. **Router Wi-Fi** dan **ISP** hanya melihat koneksi terenkripsi ke satu IP (Guard). Situs tujuan dan DNS tidak terlihat karena ikut lewat Tor.
 3. **Guard** membuka lapisan G: tahu IP asli kamu, tidak tahu tujuan.
 4. **Middle** membuka lapisan M: hanya tahu Guard dan Exit.
