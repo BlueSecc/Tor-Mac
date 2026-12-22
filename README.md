@@ -120,13 +120,13 @@ Jendela ini muncul dengan animasi **CRT power-on** (garis menyala melebar, lalu 
 
 ### BLUESECC Code (`.code`)
 
-<img src="docs/images/code-editor.jpg" alt="Jendela BLUESECC Code bertema navy: bar judul dengan logo BLUESECC dan path ~/projects/bluesecc-site/index.html, tab index.html, style.css, dan scan.py, editor HTML dengan tag section dan ul yang tertutup otomatis dan daftar saran tag label, legend, li, link, lalu status bar Ln 18, Col 11, HTML; ditandai angka 1 sampai 4" width="100%">
+<img src="docs/images/code-editor.jpg" alt="Jendela BLUESECC Code yang sedikit transparan di atas peta: bar judul dengan logo BLUESECC dan path ~/projects/bluesecc-site/index.html, tab index.html, style.css, dan scan.py, editor HTML dengan tag section dan ul yang tertutup otomatis dan daftar saran tag label, legend, li, link, di belakang kode tengkorak dan tulisan BLUESECC samar, lalu status bar Ln 24, Col 11, HTML; ditandai angka 1 sampai 4" width="100%">
 
 | No | Bagian | Fungsi |
 |---|---|---|
 | 1 | **Bar judul** | Logo BLUESECC dan path file yang aktif. Tombol simpan (⌘S), perbesar / kembalikan ukuran, dan ✕ untuk menyembunyikan editor (tab tetap terbuka). Geser bar ini untuk memindahkan jendela; klik dua kali untuk memperbesar. |
 | 2 | **Tab** | Satu tab per file, seperti VS Code. Titik = ada perubahan yang belum disimpan; × muncul saat kursor di atas tab. |
-| 3 | **Editor** | Monaco, mesin editor VS Code, dengan tema navy BLUESECC. Di contoh ini `</section>` dan `</ul>` tertutup otomatis, dan saran tag HTML muncul saat mengetik `<l`. |
+| 3 | **Editor** | Monaco, mesin editor VS Code, dengan tema navy BLUESECC. Latarnya kaca yang sedikit transparan, jadi peta tetap terlihat, dengan tengkorak dan tulisan BLUESECC samar yang sesekali glitch di belakang kode. Di contoh ini `</section>` dan `</ul>` tertutup otomatis, dan saran tag HTML muncul saat mengetik `<l`. |
 | 4 | **Status bar** | Baris dan kolom, indentasi, encoding, akhir baris, bahasa, pintasan, dan pegangan untuk mengubah ukuran jendela. |
 
 ### Mode satelit
@@ -169,6 +169,7 @@ Ketik `.code` diikuti nama file di Tor Shell, dan file itu terbuka di jendela ed
 - **Python:** saran keyword, builtin, dan snippet (`def`, `class`, `for`, `try`, `ifmain`, dan lainnya).
 - **Bahasa lain** (CSS, JavaScript, TypeScript, JSON, Markdown, shell, Go, PHP, dan lainnya) mendapat syntax highlighting dan saran bawaan Monaco.
 - **Simpan:** ⌘S menyimpan tab aktif, ⌘W menutup tab. Menutup tab yang belum disimpan atau keluar dari aplikasi selalu ditanya dulu: Save, Don't Save, atau Cancel.
+- **Tampilan kaca:** latar editor sedikit transparan, jadi peta di belakangnya tetap terlihat. Di belakang kode ada tengkorak dan tulisan BLUESECC samar (sekitar 11 %) yang glitch tiap 1,5–3,5 detik. Kalau *Reduce Motion* di macOS aktif, logonya diam.
 - **Offline:** mesin editor ikut di dalam aplikasi, dan halaman editor diblokir dari jaringan (CSP dan pemblokir konten WebKit), jadi tidak ada yang keluar dari Mac kamu.
 - **Batas file:** teks UTF-8 sampai 5 MB. File yang belum ada dibuka sebagai tab baru dan baru dibuat saat disimpan.
 

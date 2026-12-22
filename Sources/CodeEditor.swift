@@ -397,9 +397,12 @@ final class CodeEditorStore {
         view.uiDelegate = navGuard
         view.allowsBackForwardNavigationGestures = false
         view.allowsMagnification = false
-        view.underPageBackgroundColor = NSColor(red: 7 / 255, green: 17 / 255, blue: 39 / 255, alpha: 1)   // navy, never gray
-        if view.responds(to: NSSelectorFromString("setDrawsBackground:")) {
-            view.setValue(false, forKey: "drawsBackground")       // no white flash before Monaco paints
+        view.underPageBackgroundColor = .clear      // the page is see-through: the window's glass shows
+        // No white page behind Monaco: the editor is see-through glass. Newer WebKit only has the
+        // underscored setter, which key-value coding also finds for "drawsBackground".
+        if view.responds(to: NSSelectorFromString("setDrawsBackground:"))
+            || view.responds(to: NSSelectorFromString("_setDrawsBackground:")) {
+            view.setValue(false, forKey: "drawsBackground")
         }
         if #available(macOS 13.3, *) {
             view.isInspectable = ProcessInfo.processInfo.environment["BLUESECC_CODE_INSPECT"] == "1"
@@ -637,8 +640,13 @@ struct CodeEditorWindow: View {
     @LocalState private var resizeStart: CGRect?
 
     static let radius: CGFloat = 10
-    static let editorBG = Color(hex: 0x071127)       // = Monaco's editor.background
-    static let stripBG = Color(hex: 0x09142D)
+    // Glass: the window's navy lets the map show through a little. The tints sit side by side
+    // on top of it (never stacked), so the code area and the active tab end up exactly alike:
+    // code area ≈ 87 % opaque, tab strip ≈ 90 %, title bar ≈ 98 %, status bar ≈ 94 %.
+    static let glass = 0.8
+    static let editorBG = Color(hex: 0x071127).opacity(0.35)    // Monaco itself paints no background
+    static let stripBG = Color(hex: 0x09142D).opacity(0.5)
+    static let tabHoverBG = Color(hex: 0x0E1C3D).opacity(0.6)
 
     var body: some View {
         VStack(spacing: 0) {
@@ -646,6 +654,7 @@ struct CodeEditorWindow: View {
             EditorTabStrip(store: store)
             ZStack(alignment: .top) {
                 Self.editorBG
+                if !store.tabs.isEmpty { EditorWatermark() }
                 if store.webAttached {
                     EditorHost(store: store, focusToken: store.focusToken)
                         .opacity(store.tabs.isEmpty ? 0 : 1)
@@ -656,7 +665,7 @@ struct CodeEditorWindow: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             statusBar
         }
-        .floatingWindowChrome(radius: Self.radius, watermark: false)
+        .floatingWindowChrome(radius: Self.radius, watermark: false, glass: Self.glass)
         .contentShape(RoundedRectangle(cornerRadius: Self.radius, style: .continuous))
     }
 
@@ -859,36 +868,73 @@ struct EditorTabStrip: View {
     @Bindable var store: CodeEditorStore
 
     var body: some View {
-        ScrollViewReader { proxy in
-            ScrollView(.horizontal) {
-                HStack(spacing: 0) {
-                    ForEach(store.tabs) { tab in
-                        EditorTabView(tab: tab,
-                                      active: tab.id == store.activeID,
-                                      detail: duplicateName(tab) ? tab.folderName : nil,
-                                      select: { store.activate(tab.id) },
-                                      close: { store.requestClose(tab.id) })
-                            .id(tab.id)
-                    }
-                }
+        // Tabs paint their own backgrounds (the window is glass: a strip fill under the active
+        // tab would make it denser than the code area it joins). When they fit, a filler paints
+        // the rest of the strip; when they don't, they scroll and there is no rest.
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 0) {
+                tabs
+                StripFill().frame(minWidth: 0, maxWidth: .infinity)
             }
-            .scrollIndicators(.never)
-            .onChange(of: store.activeID) { _, id in
-                if let id { withAnimation(.easeOut(duration: 0.2)) { proxy.scrollTo(id) } }
+            ScrollViewReader { proxy in
+                ScrollView(.horizontal) {
+                    HStack(spacing: 0) { tabs }
+                }
+                .scrollIndicators(.never)
+                .onChange(of: store.activeID) { _, id in
+                    if let id { withAnimation(.easeOut(duration: 0.2)) { proxy.scrollTo(id) } }
+                }
             }
         }
         .frame(height: 34)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background {
-            ZStack(alignment: .bottom) {
-                CodeEditorWindow.stripBG
-                Rectangle().fill(Theme.border.opacity(0.7)).frame(height: 1)
-            }
+    }
+
+    private var tabs: some View {
+        ForEach(store.tabs) { tab in
+            EditorTabView(tab: tab,
+                          active: tab.id == store.activeID,
+                          detail: duplicateName(tab) ? tab.folderName : nil,
+                          select: { store.activate(tab.id) },
+                          close: { store.requestClose(tab.id) })
+                .id(tab.id)
         }
     }
 
     private func duplicateName(_ tab: EditorTab) -> Bool {
         store.tabs.contains { $0.id != tab.id && $0.name == tab.name }
+    }
+}
+
+/// BLUESECC skull and wordmark behind the code (the page above it is see-through). Faint, so the
+/// map still shows and code stays readable; a short glitch burst every few seconds, never a
+/// constant flicker, and static with Reduce Motion (GlitchView handles that).
+struct EditorWatermark: View {
+    static let strength = 0.11
+
+    var body: some View {
+        GeometryReader { g in
+            let skull = max(56, min(g.size.height * 0.34, g.size.width * 0.24))
+            BrandGlitchLogo(skull: skull, font: skull * 0.22, vertical: true,
+                            amplitude: skull * 0.055, gap: 1.5...3.5)
+                .compositingGroup()                       // RGB-split copies blend first, then fade
+                .opacity(Self.strength)
+                .frame(width: g.size.width, height: g.size.height)
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
+/// Tab-strip background with its bottom edge; the active tab has neither, so it opens into the code.
+struct StripFill: View {
+    var fill: Color = CodeEditorWindow.stripBG
+
+    var body: some View {
+        ZStack(alignment: .bottom) {
+            fill
+            Rectangle().fill(Theme.border.opacity(0.7)).frame(height: 1)
+        }
     }
 }
 
@@ -929,8 +975,8 @@ struct EditorTabView: View {
                 if active {
                     CodeEditorWindow.editorBG
                     Rectangle().fill(Theme.neon).frame(height: 2).neonGlow(radius: 4)
-                } else if hover {
-                    Color(hex: 0x0E1C3D)
+                } else {
+                    StripFill(fill: hover ? CodeEditorWindow.tabHoverBG : CodeEditorWindow.stripBG)
                 }
             }
         }
@@ -1012,28 +1058,35 @@ enum FloatingChrome {
 extension View {
     /// Navy gradient, scanlines, optional skull watermark, thin cyan frame with HUD corner brackets
     /// and a glitch flash when the window appears.
-    func floatingWindowChrome(radius: CGFloat, watermark: Bool) -> some View {
+    /// `glass` < 1 makes the navy fill see-through; its drop shadow is then drawn only outside the
+    /// window, since under a see-through fill it would darken the map showing through.
+    func floatingWindowChrome(radius: CGFloat, watermark: Bool, glass: Double = 1) -> some View {
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
+        let solid = glass >= 1
         return self
             .background {
                 ZStack {
-                    shape.fill(LinearGradient(colors: [FloatingChrome.navyTop, FloatingChrome.navyBottom],
-                                              startPoint: .top, endPoint: .bottom))
-                    Scanlines(spacing: 3, color: Theme.neon.opacity(0.028))
-                        .clipShape(shape)
-                    if watermark {
-                        SkullShape()
-                            .fill(Theme.neon.opacity(0.045), style: FillStyle(eoFill: true))
-                            .frame(width: 150, height: 162)
-                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
-                            .padding(.trailing, 26)
-                            .padding(.bottom, 36)
+                    if !solid { OuterShadow(radius: radius) }
+                    ZStack {
+                        shape.fill(LinearGradient(colors: [FloatingChrome.navyTop, FloatingChrome.navyBottom],
+                                                  startPoint: .top, endPoint: .bottom))
+                            .opacity(glass)
+                        Scanlines(spacing: 3, color: Theme.neon.opacity(0.028))
                             .clipShape(shape)
-                            .accessibilityHidden(true)
+                        if watermark {
+                            SkullShape()
+                                .fill(Theme.neon.opacity(0.045), style: FillStyle(eoFill: true))
+                                .frame(width: 150, height: 162)
+                                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+                                .padding(.trailing, 26)
+                                .padding(.bottom, 36)
+                                .clipShape(shape)
+                                .accessibilityHidden(true)
+                        }
                     }
+                    .shadow(color: solid ? .black.opacity(0.65) : .clear, radius: 28, y: 14)
+                    .shadow(color: solid ? Theme.neon.opacity(0.16) : .clear, radius: 18)
                 }
-                .shadow(color: .black.opacity(0.65), radius: 28, y: 14)
-                .shadow(color: Theme.neon.opacity(0.16), radius: 18)
             }
             .overlay {
                 ZStack {
@@ -1048,5 +1101,25 @@ extension View {
                 .accessibilityHidden(true)
             }
             .overlay { GlitchBars(delay: 0.34) }
+    }
+}
+
+/// The floating window's drop shadow and glow, cut away inside the window.
+private struct OuterShadow: View {
+    let radius: CGFloat
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
+        shape.fill(Color.black)
+            .shadow(color: .black.opacity(0.65), radius: 28, y: 14)
+            .shadow(color: Theme.neon.opacity(0.16), radius: 18)
+            .mask {
+                Rectangle()
+                    .padding(-90)
+                    .overlay { shape.blendMode(.destinationOut) }
+                    .compositingGroup()
+            }
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
     }
 }

@@ -20,7 +20,7 @@
   const queue = [];              // calls that arrived before Monaco finished loading
 
   // ---- theme: same navy / cyan palette as the Tor shell --------------------------------
-  const BG = '#071127';
+  const BG = '#071127';          // navy of the window glass behind the page
   function defineTheme() {
     monaco.editor.defineTheme('bluesecc', {
       base: 'vs-dark',
@@ -61,13 +61,21 @@
         { token: 'invalid', foreground: 'F87171' },
       ],
       colors: {
-        'editor.background': BG,
+        // see-through: the window's navy glass (SwiftUI) is the background, so the map shows a little
+        'editor.background': '#00000000',
         'editor.foreground': '#E2E8F0',
-        'editorGutter.background': BG,
+        'editorGutter.background': '#00000000',
+        'minimap.background': '#00000000',
+        // unset, Monaco paints the overview ruler (right edge) with the opaque default token background
+        'editorOverviewRuler.background': '#00000000',
+        // sticky lines cover the code scrolling under them, so they keep a solid background
+        'editorStickyScroll.background': '#08142B',
+        'editorStickyScrollHover.background': '#0E1C3D',
+        'editorStickyScroll.shadow': '#00000099',
         'editorLineNumber.foreground': '#56739C',
         'editorLineNumber.activeForeground': '#7DD3FC',
         'editorCursor.foreground': '#38BDF8',
-        'editor.lineHighlightBackground': '#0E1C3D',
+        'editor.lineHighlightBackground': '#3C64C81C',
         'editor.lineHighlightBorder': '#00000000',
         'editor.selectionBackground': '#1D4ED870',
         'editor.inactiveSelectionBackground': '#1E3A5F80',
@@ -98,13 +106,11 @@
         'editorSuggestWidget.focusHighlightForeground': '#7DD3FC',
         'editorHoverWidget.background': '#0B1733',
         'editorHoverWidget.border': '#1E3A5F',
-        'editorStickyScroll.background': BG,
-        'editorStickyScrollHover.background': '#0E1C3D',
         'list.hoverBackground': '#102446',
         'list.activeSelectionBackground': '#12305A',
         'list.focusOutline': '#38BDF8',
         'focusBorder': '#38BDF8',
-        'input.background': '#071127',
+        'input.background': BG,
         'input.border': '#1E3A5F',
         'input.foreground': '#E2E8F0',
         'inputOption.activeBorder': '#38BDF8',
@@ -112,7 +118,6 @@
         'scrollbarSlider.background': '#38BDF822',
         'scrollbarSlider.hoverBackground': '#38BDF840',
         'scrollbarSlider.activeBackground': '#38BDF866',
-        'minimap.background': BG,
         'minimapSlider.background': '#38BDF81A',
         'minimapSlider.hoverBackground': '#38BDF830',
         'editorOverviewRuler.border': '#00000000',
